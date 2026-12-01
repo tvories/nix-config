@@ -21,7 +21,7 @@
       backend = "docker";
       containers = {
         zerobyte = {
-          image = "ghcr.io/nicotsx/zerobyte:v0.44.2";
+          image = "ghcr.io/nicotsx/zerobyte:v0.45.0";
           ports = [ "4096:4096" ];
           autoStart = true;
           environment = {

@@ -17,15 +17,4 @@
       sha256 = "sha256-MKlW8HrkXCYCOeO38F0S4c8mVbsG/VcZ+oGFC70amqQ=";
     };
   };
-  usage-cli = {
-    pname = "usage-cli";
-    version = "v7.1.2";
-    src = fetchFromGitHub {
-      owner = "jdx";
-      repo = "usage";
-      rev = "v7.1.2";
-      fetchSubmodules = false;
-      sha256 = "sha256-A7x5lm4bNqpfsVQO5ie7XbtSuIAqeYA3e2gtLOUncxQ=";
-    };
-  };
 }

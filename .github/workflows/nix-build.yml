@@ -2,13 +2,11 @@ name: Build Nix systems
 
 on:
   workflow_dispatch:
+  # No trigger path filter: "Nix Build Successful" is a required check, so it
+  # must report on every PR. The changes job skips builds when no host is hit.
   pull_request:
     branches:
       - main
-    paths:
-      # Only trigger on actual Nix changes, NOT workflow changes
-      - "**/*.nix"
-      - "flake.lock"
 
 permissions:
   contents: read
@@ -58,6 +56,14 @@ jobs:
             wsl:
               - 'hosts/wsl/**'
               - 'homes/taylor/hosts/wsl.nix'
+              - 'homes/taylor/hosts/_workstation.nix'
+            deskmonster:
+              - 'hosts/deskmonster/**'
+              - 'homes/taylor/hosts/deskmonster.nix'
+              - 'homes/taylor/hosts/_workstation.nix'
+            felix:
+              - 'hosts/felix/**'
+              - 'homes/taylor/hosts/felix.nix'
 
       - name: Build matrix from changed paths
         id: set-matrix
@@ -68,6 +74,8 @@ jobs:
           HOMEBOX: ${{ steps.filter.outputs.homebox }}
           TBACK: ${{ steps.filter.outputs.tback }}
           WSL: ${{ steps.filter.outputs.wsl }}
+          DESKMONSTER: ${{ steps.filter.outputs.deskmonster }}
+          FELIX: ${{ steps.filter.outputs.felix }}
         run: |
           MATRIX="["
           add_system() {
@@ -81,6 +89,8 @@ jobs:
           [[ "$GLOBAL" == "true" || "$HOMEBOX" == "true" ]] && add_system "homebox" "ubuntu-latest"
           [[ "$GLOBAL" == "true" || "$TBACK"   == "true" ]] && add_system "tback"   "ubuntu-24.04-arm"
           [[ "$GLOBAL" == "true" || "$WSL"     == "true" ]] && add_system "wsl"     "ubuntu-latest"
+          [[ "$GLOBAL" == "true" || "$DESKMONSTER" == "true" ]] && add_system "deskmonster" "ubuntu-latest"
+          [[ "$GLOBAL" == "true" || "$FELIX"   == "true" ]] && add_system "felix"   "ubuntu-latest"
 
           MATRIX+="]"
           echo "Building systems: $MATRIX"

@@ -32,6 +32,11 @@ apply-darwin host: (build-darwin host)
     [[ "${ans}" =~ ^[Yy] ]] || { echo "Aborted."; exit 1; }
     sudo darwin-rebuild switch --flake "{{ repo_dir }}#{{ host }}"
 
+[doc('Bump nvfetcher-managed package sources, then refresh their vendor hashes')]
+update-pkgs: (require "nix" "jq")
+    cd "{{ repo_dir }}/pkgs" && nix run nixpkgs#nvfetcher -- -c nvfetcher.toml -o _sources
+    bash "{{ repo_dir }}/scripts/update-vendor-hashes.sh"
+
 [doc('Build a NixOS configuration on the remote host itself')]
 build-nixos host: (require "nix")
     nix-shell -p nixos-rebuild --run 'nixos-rebuild build --flake "{{ repo_dir }}#{{ host }}" --fast --use-remote-sudo --build-host "{{ ssh_user }}@{{ host }}.{{ domain }}" --target-host "{{ ssh_user }}@{{ host }}.{{ domain }}"'

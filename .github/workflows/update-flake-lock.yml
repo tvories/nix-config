@@ -53,3 +53,13 @@ jobs:
       - name: Verify flake evaluates
         if: steps.update.outputs.pull-request-number != ''
         run: nix flake check --no-build
+
+      # Merges only once the required "Nix Build Successful" check passes, so
+      # main only ever carries a lock whose systems CI has built into Cachix.
+      # Without that required check on main, GitHub would merge immediately.
+      - name: Enable auto-merge
+        if: steps.update.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PR: ${{ steps.update.outputs.pull-request-number }}
+        run: gh pr merge "$PR" --auto --squash --delete-branch

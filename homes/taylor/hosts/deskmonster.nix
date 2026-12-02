@@ -87,8 +87,13 @@
 
   home.packages = with pkgs; [
     discord
+    # KDE's calculator, so it matches Plasma (and the Darkly style).
+    kdePackages.kcalc
     # Kubernetes IDE; stable nixpkgs' build is from 2024
     unstable.lens
+    # wl-copy/wl-paste: Plasma runs Wayland, and CLIs (gh auth login, nvim's
+    # "+ register) need one of these to reach the desktop clipboard.
+    wl-clipboard
   ];
 
   # KRdp streams the whole 5120x1440 desktop by default, wider than many H.264
@@ -139,6 +144,16 @@
 
   programs.plasma = {
     enable = true;
+
+    # Darkly (installed in hosts/deskmonster) for app widgets and window title
+    # bars. The colour scheme is left as is.
+    workspace = {
+      widgetStyle = "Darkly";
+      windowDecorations = {
+        library = "org.kde.darkly";
+        theme = "Darkly";
+      };
+    };
 
     # Stays awake for RDP, SSH and downloads; only the monitors switch off.
     powerdevil.AC = {

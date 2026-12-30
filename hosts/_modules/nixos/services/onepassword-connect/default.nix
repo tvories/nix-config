@@ -41,7 +41,7 @@ in
       };
 
       onepassword-connect-sync = {
-        image = "docker.io/1password/connect-sync:1.8.4";
+        image = "docker.io/1password/connect-sync:1.8.5";
         autoStart = true;
         ports = [ "8081:8080" ];
         volumes = [

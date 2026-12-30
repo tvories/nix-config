@@ -34,8 +34,12 @@ in
 
   config = {
     hardware = {
+      # nixos-hardware dropped raspberry-pi."4".bluetooth; it only set the
+      # dtmerge, DT filter and uart0 overlay below, which this config already
+      # sets itself. Its suggested migration (useGenerationDeviceTree = false
+      # with overlays in configtxt) changes how the Pi boots, so it's deferred
+      # until it can be done with console access.
       raspberry-pi."4".apply-overlays-dtmerge.enable = true;
-      raspberry-pi."4".bluetooth.enable = true;
       bluetooth = {
         enable = true;
         # powerOnBoot = true;

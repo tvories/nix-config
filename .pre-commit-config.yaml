@@ -1,5 +1,8 @@
 ---
 fail_fast: false
+# nvfetcher's output: it writes generated.json without a final newline, so the
+# fixers would rewrite it on every update (and fight nvfetcher's next run).
+exclude: ^pkgs/_sources/
 
 repos:
   - repo: https://github.com/adrienverge/yamllint

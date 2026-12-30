@@ -68,6 +68,9 @@ in
   ];
 
   config = {
+    # Emulate aarch64 with QEMU so tback (Raspberry Pi) can be built here via apply-nixos-local
+    boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
+
     boot.loader = {
       systemd-boot = {
         enable = true;
@@ -143,10 +146,12 @@ in
     '';
     # Remote desktop: Plasma's KRdp shares the logged-in session over RDP. Turn
     # it on and set its login under System Settings > Remote Desktop. Only
-    # reachable from the home networks.
-    # Sunshine's ports (below) are opened here too, also home networks only.
+    # reachable from the home networks and the WireGuard VPN (10.0.55.0/24, see
+    # hosts/tback/wireguard.nix), whose clients arrive un-NATed.
+    # Sunshine's ports (below) are opened here too, home networks only.
     networking.firewall.extraCommands = ''
       iptables -A nixos-fw -p tcp -s 192.168.0.0/16 --dport 3389 -j nixos-fw-accept
+      iptables -A nixos-fw -p tcp -s 10.0.55.0/24 --dport 3389 -j nixos-fw-accept
       iptables -A nixos-fw -p tcp -s 192.168.0.0/16 -m multiport --dports 47984,47989,48010 -j nixos-fw-accept
       iptables -A nixos-fw -p udp -s 192.168.0.0/16 -m multiport --dports 47998:48000,48002,48010 -j nixos-fw-accept
     '';
@@ -228,8 +233,67 @@ in
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
+
+      # A "DeepFilter Noise Canceling Source" mic: the default mic run through
+      # DeepFilterNet3, a CPU neural speech filter (keeps the 3080 free for
+      # games and the voice containers). Pick it as the input in Discord and
+      # turn Discord's own noise suppression off. Attenuation 100 removes as
+      # much as it can (typing, fans); lower it if the voice sounds processed.
+      #
+      # Runs in its own process (PipeWire's filter-chain.service, enabled
+      # below), not inside the main daemon: the model takes ~8 ms per 1024
+      # frames, and on the main daemon's single real-time thread that stalled
+      # the headset output (a ~5 ms quantum), which played back choppy.
+      configPackages = [
+        (pkgs.writeTextDir "share/pipewire/filter-chain.conf.d/99-deepfilter.conf" (
+          builtins.toJSON {
+            "context.modules" = [
+              {
+                name = "libpipewire-module-filter-chain";
+                args = {
+                  "node.description" = "DeepFilter Noise Canceling Source";
+                  "media.name" = "DeepFilter Noise Canceling Source";
+                  "filter.graph".nodes = [
+                    {
+                      type = "ladspa";
+                      name = "DeepFilter Mono";
+                      plugin = "${pkgs.deepfilternet}/lib/ladspa/libdeep_filter_ladspa.so";
+                      label = "deep_filter_mono";
+                      control."Attenuation Limit (dB)" = 100;
+                    }
+                  ];
+                  "audio.rate" = 48000;
+                  "audio.position" = [ "MONO" ];
+                  "capture.props" = {
+                    "node.name" = "deep_filter_mono_input";
+                    "node.passive" = true;
+                  };
+                  "playback.props" = {
+                    "node.name" = "deep_filter_mono_output";
+                    "node.description" = "DeepFilter Noise Canceling Source";
+                    "media.class" = "Audio/Source";
+                  };
+                };
+              }
+            ];
+          }
+        ))
+      ];
     };
+    systemd.user.services.filter-chain.wantedBy = [ "pipewire.service" ];
     hardware.bluetooth.enable = true;
+
+    # Phone as webcam: the DroidCam app (iPhone or Android) streams to the
+    # droidcam client, which feeds a v4l2loopback device that video apps list
+    # as an ordinary webcam.
+    programs.droidcam.enable = true;
+    # Chromium/WebRTC apps only list a loopback device as a camera when it
+    # says it's capture-only (exclusive_caps).
+    boot.extraModprobeConfig = ''
+      options v4l2loopback exclusive_caps=1 card_label="Phone Camera"
+    '';
+    # Lets droidcam reach an iPhone over USB, steadier than Wi-Fi.
+    services.usbmuxd.enable = true;
 
     services.printing.enable = true;
     # Finds network printers and scanners (IPP Everywhere, eSCL).
@@ -281,6 +345,11 @@ in
         RestoreOnStartup = 1;
       };
     };
+
+    # KDE Partition Manager, for viewing and checking partitions and SMART
+    # health. The module rather than a package: it also installs kpmcore's
+    # polkit helper, without which the app can't act on disks as root.
+    programs.partition-manager.enable = true;
 
     # GeForce Now's Linux app is only distributed as a Flatpak.
     services.flatpak.enable = true;
@@ -356,6 +425,9 @@ in
     programs.nh.flake = "/home/taylor/gits/nix-config";
     # Lets mise's precompiled runtimes and other prebuilt binaries run.
     programs.nix-ld.enable = true;
+    # Merged into nix-ld's base set (systemd/nix deps). libX11 is for
+    # wowfish's X11 capture, which dlopens it via ctypes.
+    programs.nix-ld.libraries = with pkgs; [ libX11 ];
 
     environment.systemPackages = with pkgs; [
       # Chromium-based browser for sites that need one. ungoogled-chromium
@@ -374,6 +446,10 @@ in
       rebootNix
       claude-code
       signal-desktop
+      # Qt application style and window decoration, selected in
+      # homes/taylor/hosts/deskmonster.nix. System-wide so every Qt app and
+      # KWin find its plugins. Qt 6 only: nixpkgs dropped darkly-qt5.
+      darkly
       (callPackage ../../pkgs/claude-desktop.nix { })
       # At /run/current-system/sw/bin/rg, where the shared VS Code settings
       # point Todo Tree (as on the Macs).
@@ -391,6 +467,10 @@ in
       whitesur-kde
       whitesur-icon-theme
       whitesur-cursors
+      # SMART health and self-tests: smartctl on the CLI, GSmartControl as a GUI.
+      # Partition Manager and Plasma's disk monitor also read SMART through smartctl.
+      smartmontools
+      gsmartcontrol
     ];
 
     # The Macs' fonts (hosts/_modules/darwin/fonts.nix), so Ghostty, VS Code

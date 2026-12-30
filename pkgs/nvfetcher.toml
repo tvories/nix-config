@@ -1,3 +1,7 @@
+[betterleaks]
+src.github = "betterleaks/betterleaks"
+fetch.github = "betterleaks/betterleaks"
+
 [shcopy]
 src.github = "aymanbagabas/shcopy"
 fetch.github = "aymanbagabas/shcopy"

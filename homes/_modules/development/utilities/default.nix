@@ -1,5 +1,6 @@
 {
   pkgs,
+  flake-packages,
   inputs,
   lib,
   config,
@@ -20,6 +21,11 @@ in
       statix
       prettier
       pre-commit
+      # For the betterleaks-system hook in .pre-commit-config.yaml (gitleaks'
+      # successor; packaged in pkgs/). An installed binary rather than a
+      # pre-commit-built one, which links a /nix/store glibc that nh clean
+      # later deletes, leaving a binary that can't start.
+      flake-packages.${pkgs.stdenv.hostPlatform.system}.betterleaks
       shellcheck
       shfmt
       # yamllint

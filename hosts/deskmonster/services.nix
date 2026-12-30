@@ -41,6 +41,11 @@
       # Don't hold up boot if Windows left the volume hibernated or dirty.
       "nofail"
       "x-systemd.device-timeout=15s"
+      # Mount on first access rather than at boot or switch. A hard freeze
+      # leaves the volume dirty, which ntfs3 refuses to mount; as a plain mount
+      # that failed every nixos switch (and so its boot entry), while with an
+      # automount only the access to /mnt/f fails.
+      "x-systemd.automount"
     ];
   };
 

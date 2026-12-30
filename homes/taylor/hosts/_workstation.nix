@@ -140,6 +140,14 @@
     };
   };
 
+  # Keep uv off the nixpkgs Python. It runs through Nix's own loader, which
+  # bypasses nix-ld, so pip wheels with native code (numpy etc.) can't find
+  # libstdc++. uv's downloaded Pythons are generic Linux builds, so nix-ld
+  # serves them.
+  xdg.configFile."uv/uv.toml".text = ''
+    python-preference = "only-managed"
+  '';
+
   # Public half of the 1Password-held GitHub key, for the github.com block above.
   home.file.".ssh/taylor_github.pub".text = ''
     ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA6CFlucjbbSX98j1saZPFni2pqyoHzGvZ7k7pI53Ngl taylor_github

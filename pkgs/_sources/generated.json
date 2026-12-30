@@ -1,4 +1,25 @@
 {
+    "betterleaks": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "betterleaks",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "deepClone": false,
+            "fetchSubmodules": false,
+            "leaveDotGit": false,
+            "name": null,
+            "owner": "betterleaks",
+            "repo": "betterleaks",
+            "rev": "v2.0.3",
+            "sha256": "sha256-1Y9xWnatnJkayvBwbI9VZcqu8JSJ7GUFty5rz314jYo=",
+            "sparseCheckout": [],
+            "type": "github"
+        },
+        "version": "v2.0.3"
+    },
     "shcopy": {
         "cargoLock": null,
         "date": null,

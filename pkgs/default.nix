@@ -17,6 +17,7 @@ let
 in
 {
   nvim = callPackage ./nvim.nix inputs;
+  betterleaks = callPackage ./betterleaks.nix args;
   shcopy = callPackage ./shcopy.nix args;
   # usage = callPackage ./usage.nix args;
 }

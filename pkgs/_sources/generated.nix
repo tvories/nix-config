@@ -6,6 +6,17 @@
   dockerTools,
 }:
 {
+  betterleaks = {
+    pname = "betterleaks";
+    version = "v2.0.3";
+    src = fetchFromGitHub {
+      owner = "betterleaks";
+      repo = "betterleaks";
+      rev = "v2.0.3";
+      fetchSubmodules = false;
+      sha256 = "sha256-1Y9xWnatnJkayvBwbI9VZcqu8JSJ7GUFty5rz314jYo=";
+    };
+  };
   shcopy = {
     pname = "shcopy";
     version = "v0.1.5";

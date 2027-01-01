@@ -1,0 +1,72 @@
+name: Cache Pi system
+
+# Builds tback (Raspberry Pi 4) from main and pins it in Cachix, so
+# `just nix apply-nixos-local tback` downloads the system instead of compiling
+# its kernel under emulation. Unpinned paths are evicted once the Cachix
+# account reaches its storage limit, which can happen within a day.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    # Everything that can change tback's system; keep in step with the global
+    # and tback filters in nix-build.yml.
+    paths:
+      - '.github/workflows/pi-cache.yml'
+      - 'flake.nix'
+      - 'flake.lock'
+      - 'lib/**'
+      - 'hosts/_modules/**'
+      - 'hosts/tback/**'
+      - 'homes/_modules/**'
+      - 'homes/taylor/config/**'
+      - 'homes/taylor/default.nix'
+      - 'homes/taylor/secrets/**'
+      - 'homes/taylor/hosts/tback.nix'
+      - 'overlays/**'
+      - 'pkgs/**'
+
+permissions:
+  contents: read
+
+# Let a running build finish: cancelling would throw away a kernel compile.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  tback:
+    name: Build and pin tback
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Maximize build space
+        uses: wimpysworld/nothing-but-nix@main
+        with:
+          hatchet-protocol: cleave
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Nix
+        uses: DeterminateSystems/determinate-nix-action@v3
+
+      - name: Setup Cachix
+        uses: cachix/cachix-action@v18
+        with:
+          name: tvories
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+
+      - name: Build tback system
+        run: nix build ".#ciSystems.tback" --fallback --print-build-logs
+
+      # The action uploads in the background, so push explicitly to be sure the
+      # whole closure is there before pinning it.
+      - name: Push and pin
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          system=$(readlink -f result)
+          cachix push tvories "$system"
+          cachix pin tvories tback "$system" --keep-revisions 1
